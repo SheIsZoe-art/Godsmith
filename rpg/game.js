@@ -250,7 +250,8 @@ function sprite(p,hero){let {x,y,id}=p,walk=Math.sin(p.walking),dy=p.walking?Mat
  if(hero&&p.i<players){let col=cast[id][4];txt(players>1?'P'+(p.i+1):'▼',x,y-size-7-dy,14,col)}
  if(hero&&!p.hp)txt(Math.ceil(p.down),x,y-47,18,white);
  if(!hero&&p.hp<p.max&&id!==6)bar(x-24,y-12-size-(fly?15:0),48,6,p.hp/p.max,'#ff8367')}
-function environment(){if(z===5)return roadView();
+function environment(){if(z===5)return roadView();landscapeView(z)}
+function landscapeView(z){
  c.drawImage(pic[maps[z]],0,0,1536,1024);
  if(!z){for(let i=0;i<14;i++){let f=(time*1.1+i*.071)%1;oval(769+Math.sin(i*15)*f*45,480-f*(1-f)*135+f*37,2,4,'#e1ffffc9')}
  for(let i=0;i<4;i++){let f=(time*.44+i/4)%1;oval(1175+Math.sin(i*8)*149,792+Math.cos(i*8)*77,23*f+1,7*f+1,'#b7fff929')}
@@ -420,7 +421,7 @@ function design(seed){
  return {cells,bridges,pool,rnd}
 }
 function roadFloor(x,y){
- if(!road)return false;
+ if(!road)return false;if(road.main)return clearAt(road.land,x,y);
  let i=Math.round((x-128)/160),j=Math.round((y-192)/160);if(i<0||i>8||j<0||j>4)return false;
  let p=road.cells[i+j*9],dx=x-p.x,dy=y-p.y;
  return Math.abs(dx)<=66&&Math.abs(dy)<=66||Math.abs(dx)<43&&p.links.includes(p.i+9*Math.sign(dy))||Math.abs(dy)<43&&p.links.includes(p.i+Math.sign(dx))
@@ -429,14 +430,15 @@ function travel(id){
  const t=saga(),main=id<0,k=main?t.page:t.atlas[id]||0,i=main?volume():Math.floor(id/10),b=books[i],part=main?k%4:k%4,a=b[4+part],trial=main?a[1]:(k+id*3+Math.floor(k/8))%8;
  let r=road=design(1747+7919*(main?k:100+20*id+k)),random=n=>Math.floor(r.rnd()*n);
  Object.assign(r,{id,i,k,main,trial,b,chapter:a,tint:b[2],order:[],state:0,count:0,done:false,timer:0,watch:0,storm:0,boss:main?part===3:k%5===4,active:false});
+ if(main)landscape(r);
  r.nodes=r.pool.slice(0,[4,5,3,3,5,4,6,1][trial]).map((p,j)=>({...p,j,kind:'echo',label:'Echo'}));
  if(trial===1){do{for(let j=0;j<5;j++)if(random(2))r.state^=switchMask(j)}while(r.state===31||r.state===0)}
  if(trial===2)r.order=Array.from({length:5},()=>random(3));
  if(trial===4)r.fake=random(5);
  if(trial===6){let pairs=[0,0,1,1,2,2];for(let p of r.nodes)p.pair=pairs.splice(random(pairs.length),1)[0]}
- z=5;maps[5]=maps[b[3]];names[5]=main?a[0]:'Route '+(id+1)+' · '+(k+1);
+ z=5;maps[5]=maps[main?r.land:b[3]];names[5]=main?a[0]:'Route '+(id+1)+' · '+(k+1);
  mob=[];shots=[];fx=[];rings=[];ttl=0;clock=0;fade=.55;scene=2.4;shake=0;active=[];
- position(128,832);party.forEach(p=>{p.hp=p.max;p.art=p.stun=p.down=0});D.bread=Math.max(3,D.bread);
+ position(r.cells[36].x,r.cells[36].y);party.forEach(p=>{p.hp=p.max;p.art=p.stun=p.down=0});D.bread=Math.max(3,D.bread);
  let count=main?6+i:11+i+Math.floor(k/3);
  for(let j=0;j<count;j++){let p=r.pool[j+7];roadEnemy(random(6),p)}
  if(trial===3)for(let p of r.nodes)roadEnemy((i+4)%6,p).guard=true;
@@ -535,14 +537,14 @@ function finishRoad(){if(D.preview)return talk(voices(road.chapter[3]),()=>{moda
 }
 function roadMap(g){
  let r=road;g.fillStyle='#061425';g.fillRect(0,0,480,320);
- for(let p of r.bridges){g.fillStyle='#865f47';g.fillRect(p.x/3.2-(p.h?25:6),p.y/3.2-(p.h?6:25),p.h?50:12,p.h?12:50)}
+ if(r.main){g.drawImage(pic[maps[5]],0,0,480,320);g.fillStyle='#06142588';g.fillRect(0,0,480,320)}else{for(let p of r.bridges){g.fillStyle='#865f47';g.fillRect(p.x/3.2-(p.h?25:6),p.y/3.2-(p.h?6:25),p.h?50:12,p.h?12:50)}
  for(let p of r.cells){g.fillStyle='#24475c';g.fillRect(p.x/3.2-17,p.y/3.2-17,34,34)}
- g.textAlign='center';g.font='bold 17px Georgia';
+ }g.textAlign='center';g.font='bold 17px Georgia';
  for(let p of roadSites()){g.fillStyle=p.on?'#7ffee5':'#ffd987';g.fillText(p.mark||'✦',p.x/3.2,p.y/3.2+6)}
  for(let p of [...mob,...party]){g.fillStyle=party.includes(p)?'#60ffe1':'#ff675c';g.beginPath();g.arc(p.x/3.2,p.y/3.2,p.guard?7:3,0,tau);g.fill()}
 }
 function roadView(){
- let r=road;box(0,0,1536,1024,'#050d23');
+ let r=road;if(r.main)return storyView(r);box(0,0,1536,1024,'#050d23');
  c.save();c.globalAlpha=.24;c.drawImage(pic[maps[5]],0,0,1536,1024);c.restore();
  for(let i=0;i<180;i++){let x=(i*167+time*(4+i%5))%1540,y=(i*89+10000-time*5)%1030;box(x,y,2,2,r.tint+'aa')}
  for(let a of r.bridges){
@@ -559,7 +561,7 @@ function roadView(){
  }
  for(let a of mob)if(a.guard)txt('◆',a.x,a.y-76,20,'#ff7765')
 }
-function roadSign(o){
+function roadSign(o){if(road.main&&signal(o,road))return;
  let r=road,x=o.x,y=o.y,gate=o.kind==='threshold',col=gate?(r.done&&!r.active?gold:'#c27c72'):o.on?mint:r.tint;
  if(r.trial===7&&o.kind==='echo')rim(x,y,94,col);
  light(x,y-14,57+9*Math.sin(time*3),col+'a5');
@@ -622,6 +624,68 @@ function guardianMove(a){
 function previewStory(){
  players=1;D={preview:true,team:[0,1,2],level:4,xp:0,ores:0,bread:4,link:0,stamps:3,visits:31,chests:0,upgrade:1,won:true,dead:[],marks:[0,7,7,7,0]};
  party=D.team.map(hero);travel(-1)
+}
+
+
+// Each passage has its own setting and a companion waiting at the lost letter.
+const itinerary=['0014','2303','1201','4024','1401','4034','4303','2302','1041','4120'];
+const roadsHome=[
+ [[695,737],[1391,374]],[[212,696],[1392,166]],[[254,731],[1314,366]],[[417,847],[1125,292]],[[402,696],[1154,334]]
+];
+function landscape(r){
+ let m=r.land=+itinerary[r.i][r.k%4],start=at(roadsHome[m][0]),gate=at(roadsHome[m][1]);
+ Object.assign(r.cells[36],start);Object.assign(r.cells[8],gate);
+ let spots=[];
+ for(let y=163;y<=914;y+=37)for(let x=111;x<1442;x+=41){
+ if(dist({x,y},start)<153||dist({x,y},gate)<119)continue;
+ if([[0,0],[22,0],[-22,0],[0,22],[0,-22]].every(([dx,dy])=>clearAt(m,x+dx,y+dy)))spots.push({x,y})}
+ let chosen=[];
+ for(let p of r.pool){
+ let best=-1,spot;
+ for(let j=0;j<Math.min(48,spots.length);j++){
+ let q=spots[Math.floor(r.rnd()*spots.length)],score=Math.min(300,...chosen.map(o=>dist(o,q)))+r.rnd()*15;
+ if(score>best){best=score;spot=q}}
+ Object.assign(p,spot);chosen.push(p);spots.splice(spots.indexOf(spot),1)
+ }
+ r.cells[8].links=[r.pool[9].i,r.pool[10].i];
+}
+function storyView(r){
+ landscapeView(r.land);
+ let night=[0,3,7,10,12,16,19,21,24,25,29,30,34,36,37].includes(r.k);
+ box(0,0,1536,1024,night?'#0c12467c':'#170c271a');
+ let col=r.tint;
+ for(let i=0;i<50;i++){
+ let x=(i*787+time*19+15*Math.cos(i+time))%1536,y=(i*449+1024+Math.sin(i+time*.53)*17)%1024;
+ if(i%5===0)light(x,y,36,col+'39');
+ oval(x,y,1.8,1.8,col)
+ }
+ if(night)for(let p of party)light(p.x,p.y-22,130,'#ffb96045');
+ for(let a of mob)if(a.guard)txt('◆',a.x,a.y-76,20,'#ff7765')
+}
+function signal(o,r){
+ const {x,y}=o;
+ if(o.kind==='letter'){
+ let id=+margin[r.i][1][0];
+ if(id===7)monsterSprite(c,7,x,y,55);
+ else if(!party.some(p=>p.id===id))heroSprite(c,id,0,x,y,66,1);
+ else monsterSprite(c,8,x,y,51);
+ let h=y-84+Math.sin(time*3)*4;
+ light(x,h,33,'#ffd96698');txt('✉',x,h,28,gold);return true
+ }
+ if(o.kind==='threshold'){
+ let col=r.done&&!r.active?gold:'#bb8ccd';light(x,y-38,77,col+'73');
+ oval(x,y,39,12,'#100d2090');oval(x,y-39,29,39,'#142234bc');
+ for(let i=0;i<3;i++){c.beginPath();c.ellipse(x,y-39,32+i*4+Math.cos(time*2+i)*3,42+i*4,0,time+i,time+i+4.8);c.lineWidth=2;c.strokeStyle=col;c.stroke()}
+ txt('✦',x,y-28,28,col);return true
+ }
+ if(r.trial===0||r.trial===5){
+ let col=o.on?mint:gold;
+ oval(x,y,24,8,'#0c0b2777');box(x-6,y-39,12,40,'#452035');box(x-3,y-38,3,37,'#d09954');
+ if(r.trial===0){c.save();c.translate(x,y-48);c.rotate(Math.sin(time*2+x)*(o.on?.25:.05));oval(0,0,16,19,'#9b5327');oval(-3,-2,13,16,col);box(-19,7,38,5,'#793829');box(-20,5,40,4,col);oval(0,15,4,4,col);c.restore()}
+ else{box(x-15,y-38,30,9,'#5d3340');for(let i=0;i<7;i++)oval(x+Math.sin(i+time*5)*6,y-42-i*2,8-i,10-i,o.on?'#ffcd57':'#998da2')}
+ light(x,y-52,43,col+'77');txt(o.mark,x,y-74,20,col);return true
+ }
+ return false
 }
 
 function hd(){
