@@ -28,7 +28,7 @@ const enemies=[[],
  [[4,439,411],[0,294,493],[4,1041,404],[0,1164,480],[4,800,442],[0,600,319]],
  [[6,768,477]]];
 const inside=(x,y,l,t,r,b)=>x>=l&&x<=r&&y>=t&&y<=b;
-function clearAt(zone,x,y){
+function clearAt(zone,x,y){if(zone===5)return roadFloor(x,y);
  const R=(a,b,c,d)=>inside(x,y,a,b,c,d),E=(a,b,c,d)=>((x-a)/c)**2+((y-b)/d)**2<1;
  if(!R(12,18,1524,1010))return false;
  if(zone===0)return (R(710,0,825,1024)||R(0,464,1536,541)||R(75,108,1460,948))&&
