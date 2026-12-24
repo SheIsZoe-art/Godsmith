@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),cv=$('game'),c=cv.getContext('2d'),ui=$('ui'),pic={},W=960,H=540,tau=Math.PI*2;
-const saveKey='godsmith.nexerath.1',dist=(p,q)=>Math.hypot(q.x-p.x,q.y-p.y),clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),at=a=>({x:a[0],y:a[1]}),near=(p,list)=>list.filter(q=>q.hp>0).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+const saveKey='godsmith.nexerath.chapter1',dist=(p,q)=>Math.hypot(q.x-p.x,q.y-p.y),clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),at=a=>({x:a[0],y:a[1]}),near=(p,list)=>list.filter(q=>q.hp>0).sort((a,b)=>dist(p,a)-dist(p,b))[0];
 let mode='loading',party=[],mob=[],shots=[],fx=[],rings=[],held=new Set(),press=new Set(),touch={},joy=[0,0],time=0,z=0,D,chosen=[0,1,2],players=1,cam={x:0,y:0},note='',ttl=0,scene=0,fade=0,clock=0,active=[],saved,dialogNext,shake=0,padOld=[],returnTo,alerted=false;
 const keys=[['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyE'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Numpad1','Numpad2','Numpad3','Numpad0'],['KeyF','KeyH','KeyT','KeyG','KeyV','KeyB','KeyN','KeyR']];
 const touchOK=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
@@ -12,19 +12,19 @@ function modal(kind,tag,h,body,wide=false){showUI(kind,'<div class="veil"><secti
 function title(){party=[];c.clearRect(0,0,W,H);showUI('title','<section class="start"><div class="brand"><small>✦　 Tales of Nexerath　 ✦</small><h1>GODSMITH</h1><div class="cap">The Eighth Knock</div><div class="buttons" id="opts"></div></div><div class="stamp">Z.O.É　 ×　 KETH’AR　　 /　　 I</div></section>');
 if(saved)btn('Continue　·　Lv '+saved.level,()=>begin(saved),true);
 btn('New adventure',()=>select(false),!saved);btn('How to play',()=>help(title))}
-function help(back){modal('help','Field guide　 /　 Local play','One screen, three heroes',`<div class="info"><b>P1</b>　 WASD or ZQSD　·　 J strike　 K art　 L dash　 E interact<br><b>P2</b>　 Arrows　·　 Numpad 1 / 2 / 3　·　 Numpad 0 interact<br><b>P3</b>　 T F G H　·　 V / B / N　·　 R interact<br><b>Solo</b>　 Arrows also move　·　 1 / 2 / 3 or Tab to swap　·　 Space strikes<br><b>Shared</b>　 I bread　·　 M map　·　 Esc pause　·　 Enter dialogue<br><b>Gamepads</b>　 Left stick　·　 A strike　 X art　 B dash　 Y interact<br>One pad per player, starting with P1. Use the keyboard for the other slots.<br><br>Hold strike to chain attacks. Land hits to fill the gold link bar. At full charge, your next art calls all three heroes. A fallen ally reboots after 10s. Bread heals everyone. Progress saves at milestones and doors.</div>`,true);btn('Back',back,true)}
+function help(back){modal('help','Field guide　 /　 Local play','One screen, three heroes',`<div class="info"><b>P1</b>　 WASD or ZQSD　·　 J strike　 K art　 L dash　 E interact<br><b>P2</b>　 Arrows　·　 Numpad 1 / 2 / 3　·　 Numpad 0 interact<br><b>P3</b>　 T F G H　·　 V / B / N　·　 R interact<br><b>Solo</b>　 Arrows also move　·　 1 / 2 / 3 or Tab to swap　·　 Space strikes<br><b>Shared</b>　 I bread　·　 C tactics　·　 M map　·　 Esc pause　·　 Enter dialogue<br><b>Gamepads</b>　 Left stick　·　 A strike　 X art　 B dash　 Y interact<br>One pad per player, starting with P1. Use the keyboard for the other slots.<br><br>Hold strike to chain attacks. Land hits to fill the gold link bar. At full charge, your next art calls all three heroes. A fallen ally reboots after 10s. Bread heals everyone. Progress saves at milestones and doors.</div>`,true);btn('Back',back,true)}
 function select(reform){if(reform)chosen=party.map(p=>p.id);
 function paint(){showUI('pick','<div class="veil"><section class="panel pick"><small>◆　Nexerath　 /　 Assemble your party　◆</small><h2>Choose three companions</h2><div class="cards" id="cards"></div><div id="count" class="row"></div><div id="opts" class="row"></div></section></div>');
 cast.forEach((v,i)=>{let ix=chosen.indexOf(i),b=btn('',()=>{if(ix>=0)chosen.splice(ix,1);else{if(chosen.length===3)chosen.pop();chosen.push(i)}paint()},false,'cards');b.className='card '+(ix>=0?'on':'');b.style.setProperty('--tone',v[4]);b.innerHTML='<i>'+(ix<0?'+':ix<players?'P'+(ix+1):'AI '+(ix+1))+'</i><canvas width="215" height="250"></canvas><strong>'+v[0]+'</strong><span>'+v[1]+'<br>'+v[3]+'</span>';portrait(b.firstElementChild.nextElementSibling,i)});
 for(let i=1;i<=3;i++)btn(i===1?'Solo + 2 AI':i===2?'2 players + AI':'3 players',()=>{players=i;paint()},players===i,'count');
 btn('Back',reform?pauseMenu:title);btn(reform?'Regroup':saved?'Start a new save':'Set out　→',()=>{if(reform){party=chosen.map((id,i)=>hero(id,i));position(768,687);save();play()}else if(saved){modal('confirm','New adventure','Replace this journey?','<p>Your current RPG checkpoint will be replaced. The Christmas game has a separate save.</p>');btn('Cancel',paint);btn('Start anew',()=>begin(),true)}else begin()},true).disabled=chosen.length!==3;
 }paint()}
-function portrait(el,id){let ctx=el.getContext('2d');if(id===7)monsterSprite(ctx,7,el.width/2,el.height-4,el.width);else heroSprite(ctx,id,0,el.width/2,el.height-4,el.height-9,1)}
+function portrait(el,id){let ctx=el.getContext('2d');if(id===7)monsterSprite(ctx,7,el.width/2,el.height-4,Math.min(el.width,el.height*.65));else heroSprite(ctx,id,0,el.width/2,el.height-4,el.height-9,1)}
 function notify(s){note=s;ttl=2.8}
-function play(){showUI('play')}
+function play(){showUI('play');if(scene>2&&z===0)notify('E · Interact　　M · Map　　Tab · Swap　　C · Tactics')}
 function talk(lines,after=play){let i=0;function step(){if(i===lines.length){dialogNext=null;after();return}let [id,line]=lines[i++];showUI('talk','<button class="panel talk" id="speech"><canvas width="190" height="218"></canvas><article><small>'+(id===7?'Oren · village baker':cast[id][0])+'</small><p>“'+line+'”</p><span>'+i+' / '+lines.length+'　 Enter　◆</span></article></button>');portrait($('speech').firstElementChild,id);dialogNext=step;$('speech').onclick=step}step()}
 function hero(id,i){let max=cast[id][5]+(D.level-1)*15;return {id,i,hp:max,max,x:0,y:0,dx:0,dy:1,speed:210,cd:0,art:0,roll:0,inv:0,walking:0,down:0,stun:0,ai:0,vx:0,vy:0,hit:0,anim:0,dash:0}}
-function position(x,y){party.forEach((p,i)=>{p.x=x+(i===1?-55:i===2?55:0);p.y=y+(i?18:0);if(!clearAt(z,p.x,p.y)){p.x=x;p.y=y}p.path=[];p.vx=p.vy=p.dash=0;p.inv=1});camera(1)}
+function position(x,y){party.forEach((p,i)=>{p.x=x+(i===1?-55:i===2?55:0);p.y=clamp(y+(i?18:0),115,933);if(!clearAt(z,p.x,p.y)){p.x=x;p.y=clamp(y,115,933)}p.path=[];p.vx=p.vy=p.dash=0;p.inv=1});camera(1)}
 function begin(prev){D=prev?JSON.parse(JSON.stringify(prev)):{team:chosen.slice(),players,level:1,xp:0,ores:0,bread:3,link:0,stamps:0,visits:0,chests:0,upgrade:0,won:false,dead:[],marks:[0,0,0,0,0]};
 players=D.players;party=D.team.map(hero);let zone=prev&&!D.won?D.zone:0;enter(zone,...[[768,687],[1444,500],[86,501],[768,114],[768,915]][zone])}
 function enter(id,x,y){z=id;if(D.marks[3]!==7)D.marks[3]=0;mob=[];shots=[];fx=[];rings=[];ttl=0;active=[];clock=0;fade=.55;scene=2.4;shake=0;
@@ -38,7 +38,7 @@ function sites(){let out=paths[z].map(a=>({...at(a),label:a[5],gate:a}));
  if(!z)out.push({x:351,y:891,label:'Bakery · Rest',kind:'bread'},{x:461,y:345,label:'Forge · Temper weapons',kind:'smith'},{x:1194,y:366,label:'Granary Mill',kind:'mill'},{x:923,y:502,label:'Talk to Oren',kind:'npc'});
  if(!(D.chests&1<<z))out.push({...at(stash[z]),label:'Open chest',kind:'loot'});
  wards[z].forEach((a,i)=>{if(!(D.marks[z]&1<<i))out.push({...at(a),kind:'ward',i,label:['','Wind post','Read rune','Light vent'][z]+' '+['I','II','III'][i]})});return out}
-function closest(p){return sites().filter(o=>dist(p,o)<(o.gate?91:82)).sort((a,b)=>dist(p,a)-dist(p,b))[0]}
+function closest(p){return sites().filter(o=>dist(p,o)<(o.gate?119:82)).sort((a,b)=>dist(p,a)-dist(p,b))[0]}
 function use(p){let o=closest(p);if(!o)return notify('Move closer to a marker');if(o.gate){if(o.gate[2]===4&&D.stamps<3)return talk([[4,'The kiln has three locks. West to the wheat fields. East to the old tree. South to the ice.']]);return enter(...o.gate.slice(2,5))}
  if(o.kind==='loot'){D.chests|=1<<z;D.bread+=2;D.ores+=3;burst(o,'#ffe071',23);notify('Found 2 loaves and 3 copper shards')}
  if(o.kind==='npc')return talk([[7,D.stamps===3?'I can hear it now. That eighth blow comes from the kiln. Take the north road.':'Try the west road first. Wind the three posts once the beetles are gone. The bakery’s just south of the smithy.']]);
@@ -54,7 +54,17 @@ function use(p){let o=closest(p);if(!o)return notify('Move closer to a marker');
  save()}
 function pauseMenu(){modal('pause','Nexerath　·　'+D.stamps+' / 3 seals',names[z],'<div class="row"><canvas class="map" width="480" height="320"></canvas><div class="info"><b>'+goal()+'</b><br>◆　Gold · interact or exit<br>●　Cyan · your party<br>●　Red · enemies<br>Level '+D.level+'　·　'+D.xp+' / '+(D.level*60)+' XP<br>'+D.ores+' copper　·　Tempering '+D.upgrade+' / 3<br>'+D.bread+' loaves　·　I to heal<br>Change party in Nexerath</div></div>',true);
  let g=ui.querySelector('.map').getContext('2d');g.drawImage(pic[maps[z]],0,0,480,320);for(let [list,col] of [[mob,'#f34'],[sites(),'#ffe65b'],[party,'#32fff8']])for(let o of list){g.fillStyle=col;g.beginPath();g.arc(clamp(o.x/3.2,6,474),clamp(o.y/3.2,6,314),6,0,tau);g.fill();g.stroke()}
- btn('Resume',play,true);if(!z)btn('Party',()=>select(true));btn('Controls',()=>help(pauseMenu));if(z)btn('Return home',()=>enter(0,768,690));btn('Save & quit',()=>{save();title()})}
+ btn('Resume',play,true);btn('Tactics',tactics);if(!z)btn('Party',()=>select(true));btn('Controls',()=>help(pauseMenu));if(z)btn('Return home',()=>enter(0,768,690));btn('Save & quit',()=>{save();title()})}
+
+function tactics(){
+ let skills=['A stunning hammer blow hits everything nearby.','A shockwave strikes every foe in a wide circle.','Heal and shield the whole party, including fallen allies.','Fire twelve exploding stars in a circle.','Stop nearby foes and erase incoming shots.'];
+ modal('tactics','Time suspended　 /　 Link '+D.link+'%',D.link===100?'Words forge worlds':'Call an art','<div class="row" id="arts"></div><p>'+(D.link===100?'Any ready art triggers Threefold. The party strikes together, then heals.':'Choose an ally’s art without changing your leader. Press 1, 2 or 3.')+'</p>',true);
+ for(let [i,p] of party.entries()){
+ let ready=p.art<=0&&p.hp>0&&p.dash<=0;
+ let b=btn('',()=>{play();strike(p,true)},false,'arts');b.disabled=!ready;b.className='card on';b.style.setProperty('--tone',cast[p.id][4]);b.style.width='21cqw';b.style.minHeight='24cqw';
+ b.innerHTML='<i>'+(i+1)+'</i><canvas width="215" height="250"></canvas><strong>'+cast[p.id][2]+'</strong><span>'+(!ready?(p.hp?Math.ceil(Math.max(p.art,p.dash))+'s to recharge':'Rebooting'):skills[p.id])+'</span>';
+ portrait(b.querySelector('canvas'),p.id)}
+ btn('Back',play,true)}
 
 function award(a){if(a.uid!=null)D.dead.push(a.uid);D.xp+=22;D.ores++;if(D.xp>=D.level*60){D.xp-=D.level*60;D.level++;for(let p of party){p.max+=15;if(p.hp)p.hp=p.max}notify('Level '+D.level+'　·　The party grows stronger')}if(a.id===6)ending()}
 function ending(){D.won=true;save();shots=[];rings=[];mob=[];talk([[2,'It’s cooling. Wait. There’s another sound.'],[0,'Somebody’s knocking from the bakery.'],[7,'I promised you a loaf. I had to hammer on the door eight bloody times.'],[1,'Go on, Godsmith. For once, somebody made something for you.']],()=>{modal('ending','Nexerath　 /　 Three seals restored','The eighth knock','<p>At dawn, seven strokes ring out over the Wind Commons.<br>For the eighth, the smith sets down his hammer and opens the door.</p><p><b>Merci d’avoir répondu, mon ami.　— Zoé</b></p>');btn('Back to the village',()=>enter(0,768,690),true);btn('Title',title)})}
@@ -81,6 +91,7 @@ function strike(p,spell){if(!p.hp||p.dash>0||p.stun>0)return;let [,,name,,col,,p
  if(p.id===0){for(let a of mob)if(dist(a,p)<range+12&&(Math.cos(Math.atan2(a.y-p.y,a.x-p.x)-ang)>-.23||dist(a,p)<56)){hurt(a,pow,true);burst(a,col,5)}}
  else shoot(p,ang,440,pow,false,col,8,range+42,p.id===3?66:0)}
 function move(a,x,y){let ox=a.x,oy=a.y;
+ if(party.includes(a)){x=clamp(a.x+x,40,1496)-a.x;y=clamp(a.y+y,113,936)-a.y}
  if(clearAt(z,a.x+x,a.y))a.x+=x;
  if(clearAt(z,a.x,a.y+y))a.y+=y;
  if(party.includes(a)&&players>1&&a.i<players&&party.some(q=>q!==a&&q.i<players&&q.hp&&(Math.abs(a.x-q.x)>701||Math.abs(a.y-q.y)>322))){a.x=ox;a.y=oy}
@@ -89,7 +100,7 @@ function visiblePath(p,q){let n=dist(p,q)/12;for(let i=1;i<n;i++)if(!clearAt(z,p
 function follow(p,q,speed,dt){p.ai-=dt;let via=q;if(!visiblePath(p,q)){if(p.ai<=0||!p.path){p.ai=.44;p.path=route(z,p,q)}while(p.path?.length&&dist(p,p.path[0])<13)p.path.shift();via=p.path?.[0]||q}
  let d=Math.max(1,dist(p,via));move(p,(via.x-p.x)/d*speed*dt,(via.y-p.y)/d*speed*dt)}
 function companion(p,dt){let lead=party.find(q=>q.hp>0)||party[0],a=near(p,mob),range=cast[p.id][7];
- if(dist(p,lead)>415||Math.abs(lead.y-p.y)>197){p.x=lead.x;p.y=lead.y;p.path=null;p.inv=1}
+ if(dist(p,lead)>415||Math.abs(lead.y-p.y)>197||p.x<cam.x+22||p.x>cam.x+938||p.y<cam.y+72||p.y>cam.y+462){p.x=lead.x;p.y=lead.y;p.path=null;p.inv=1}
  if(a&&dist(lead,a)<265&&dist(p,lead)<193){
  if(dist(p,a)>range*.78||!visiblePath(p,a))follow(p,a,195,dt);else{p.walking=0;if(p.cd<=0){strike(p,false);p.cd+=.37}}
  }else{let dest={x:lead.x+(p.i===1?-49:49),y:lead.y+40};if(!clearAt(z,dest.x,dest.y))dest=lead;
@@ -143,6 +154,8 @@ function input(i){let codes=keys[i],pad=navigator.getGamepads?.()[i],ax=pad?.axe
  if(Math.abs(ax[0])>.2)x+=ax[0];if(Math.abs(ax[1])>.2)y+=ax[1];x+=+button(15)-button(14);y+=+button(13)-button(12);
  return [x,y,heldAt(4)||button(0)||!i&&touch.hit,heldAt(5)||button(2)||!i&&touch.skill,heldAt(6)||button(1)||!i&&touch.roll,press.has(codes[7])||press.has('pad'+i)||!i&&(touch.use||press.has('Enter'))]}
 function edge(code){
+ if(mode==='play'&&code==='KeyC')return tactics();
+ if(mode==='tactics'){if(['Escape','KeyC','Enter'].includes(code))return play();if(/^Digit[123]$/.test(code))$('arts').children[+code[5]-1].click();return}
  if(mode==='talk'){if(['Space','Enter','KeyE','Numpad0','KeyR'].includes(code))dialogNext?.();return}
  if(['Escape','KeyM','KeyP'].includes(code)){if(mode==='play')pauseMenu();else if(mode==='pause')play();else if(mode==='help')$('opts').lastElementChild.click();else if(mode==='pick')$('opts').firstElementChild.click();return}
  if(mode==='play'){held.add(code);press.add(code)}
@@ -155,7 +168,7 @@ function pollPads(){for(let [i,pad] of Array.from(navigator.getGamepads?.()||[])
 for(let b of document.querySelectorAll('[data-a]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch[b.dataset.a]=true};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{if(['hit','skill','roll'].includes(b.dataset.a))touch[b.dataset.a]=false}}
 let stick=$('stick');function steer(e){let r=stick.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.33),y=(e.clientY-r.top-r.height/2)/(r.height*.33),l=Math.max(1,Math.hypot(x,y));joy=[x/l,y/l];stick.firstElementChild.style.transform='translate('+joy[0]*80+'%,'+joy[1]*80+'%)'}
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)};stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))steer(e)};stick.onlostpointercapture=()=>{joy=[0,0];stick.firstElementChild.style.transform=''};
-cv.onpointerdown=e=>{if(mode!=='play')return;let b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;if(y>469&&x<672)swap(Math.floor(x/224));else if(x>846&&y>465)press.add('KeyI');else if(y<55)pauseMenu();else if(closest(party[0]))press.add('KeyE')};
+cv.onpointerdown=e=>{if(mode!=='play')return;let b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;if(y>469&&x<672)swap(Math.floor(x/224));else if(y>465&&x>675&&x<=846)tactics();else if(x>846&&y>465)press.add('KeyI');else if(y<55)pauseMenu();else if(closest(party[0]))press.add('KeyE')};
 
 const gold='#ffdc8d',white='#fffae8',ink='#08152fec',mint='#78ffdf';
 const hcuts=[[0,278,515,738,995,1254],[0,278,514,738,993,1254],[0,279,502,723,988,1254],[0,263,496,727,990,1254]],rows=[0,313,619,934,1254];
@@ -198,7 +211,10 @@ function marker(o){let {x,y}=o;if(o.kind==='npc'){oval(x,y,24,7,'#0e123877');mon
  if(o.kind==='loot')monsterSprite(c,8,x,y,51);
  if(o.kind==='ward'){oval(x,y,24,9,'#17163588');box(x-12,y-39,24,39,'#382031');box(x-9,y-36,18,33,'#94583c');box(x-12,y-35,24,3,gold);light(x,y-37,34,gold+'c0');txt(['I','II','III'][o.i],x,y-10,15)}
  let my=clamp(y-(o.gate?13:o.kind==='npc'?91:61)+4*Math.sin(time*4+x),56,980),mx=clamp(x,65,1470);
- if(o.gate){let label=o.label.split(' · ').pop(),w=label.length*8+32;panel(mx-w/2,my-16,w,27);txt(label,mx,my+3,14,gold)}
+ if(o.gate){let label=o.label.split(' · ').pop(),w=label.length*8+32;
+ mx=clamp(mx,w/2+13,1536-w/2-13);my=y<60?76:y>970?874:my-82;
+ if(mx<cam.x+w/2||mx>cam.x+W-w/2||my<cam.y+62||my>cam.y+450)return;
+ panel(mx-w/2,my-16,w,27);txt(label,mx,my+3,14,gold)}
  else txt(o.kind==='npc'?'!':'◆',mx,my,19,gold)}
 function hud(){
  panel(12,12,183,37);txt(names[z],103,37,18,gold);
@@ -207,10 +223,10 @@ function hud(){
  for(let [i,p] of party.entries()){let x=12+i*222,col=cast[p.id][4];panel(x,473,216,58);heroSprite(c,p.id,0,x+28,529,54,1);
  txt(cast[p.id][0],x+54,494,16,col,'left');txt(Math.ceil(p.hp)+'/'+p.max,x+205,494,12,white,'right','system-ui');bar(x+54,500,151,7,p.hp/p.max,mint);
  txt((i<players?'P'+(i+1):'AI')+' · '+(p.art>0?Math.ceil(p.art)+'s':cast[p.id][2]),x+54,522,12,p.art>0?'#9aa4bb':gold,'left','system-ui')}
- panel(678,473,270,58);txt('LINK　'+D.link+'%',693,497,14,gold,'left');bar(692,507,137,9,D.link/100,gold);txt('Bread ×'+D.bread,888,507,17,white);
+ panel(678,473,270,58);txt('C · LINK　'+D.link+'%',693,497,14,gold,'left');bar(692,507,137,9,D.link/100,gold);txt('Bread ×'+D.bread,888,507,17,white);
  if(z===4&&mob[0]?.id===6){bar(291,64,378,12,mob[0].hp/mob[0].max,'#f57e47');txt('THE ENDLESS SHIFT',480,93,13,gold)}
  let closestOne=party.map(closest).slice(0,players).find(Boolean);
- if(closestOne&&!ttl){let text=(touchOK?'Use':'E')+'　·　'+closestOne.label;panel(480-text.length*5-12,419,text.length*10+24,33);txt(text,480,442,16,gold)}
+ if(closestOne&&ttl<=0){let text=(touchOK?'Use':players===1?'E':['E','Num 0','R'][party.findIndex(p=>closest(p))])+'　·　'+closestOne.label;panel(480-text.length*5-12,419,text.length*10+24,33);txt(text,480,442,16,gold)}
  if(ttl>0){let w=note.length*9+54;panel(480-w/2,397,w,36);txt(note,480,421,16,gold)}
  if(clock>0){panel(424,58,112,32);txt(clock.toFixed(1)+' s',480,81,18,clock<4?'#ff8e88':mint)}
  if(scene>0&&mode==='play'&&z!==4&&!clock){c.save();c.globalAlpha=Math.min(1,scene*2);txt(names[z],480,118,36);c.restore()}
